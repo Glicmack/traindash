@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { Loader2, Play } from "lucide-react";
 import { Card } from "./ui/Card";
 import { Button } from "./ui/Button";
 import type { DatasetSummary, Hyperparams, ModelType, TaskType } from "@/lib/types";
 import { startTraining } from "@/lib/api";
+import { useToast } from "./ui/ToastProvider";
 
 interface ModelConfiguratorProps {
   dataset: DatasetSummary;
@@ -20,10 +22,10 @@ function detectTaskType(dataset: DatasetSummary, target: string): TaskType {
   return "regression";
 }
 
-const MODEL_OPTIONS: { value: ModelType; label: string; desc: string }[] = [
-  { value: "mlp", label: "MLP", desc: "Multi-layer perceptron — works for any tabular data" },
-  { value: "tabular_cnn", label: "Tabular CNN", desc: "1D convolutional net over features" },
-  { value: "logistic_regression", label: "Logistic Regression", desc: "Simple linear baseline" },
+const MODEL_OPTIONS: { value: ModelType; label: string; desc: string; color: string }[] = [
+  { value: "mlp", label: "MLP", desc: "Multi-layer perceptron — works for any tabular data", color: "cyan" },
+  { value: "tabular_cnn", label: "Tabular CNN", desc: "1D convolutional net over features", color: "magenta" },
+  { value: "logistic_regression", label: "Logistic Regression", desc: "Simple linear baseline", color: "purple" },
 ];
 
 export function ModelConfigurator({ dataset, onStarted }: ModelConfiguratorProps) {
@@ -39,10 +41,9 @@ export function ModelConfigurator({ dataset, onStarted }: ModelConfiguratorProps
   const [hidden, setHidden] = useState("64,32");
   const [nFilters, setNFilters] = useState(16);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   const submit = async () => {
-    setError(null);
     setBusy(true);
     const hidden_sizes = hidden
       .split(",")
@@ -67,15 +68,16 @@ export function ModelConfigurator({ dataset, onStarted }: ModelConfiguratorProps
         task_type: taskType,
         hyperparams,
       });
+      toast.push("success", "Training started", { subtitle: run_id });
       onStarted(run_id, target, modelType);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to start training");
+      toast.push("error", "Failed to start training", { subtitle: e instanceof Error ? e.message : undefined });
       setBusy(false);
     }
   };
 
   return (
-    <div className="grid lg:grid-cols-2 gap-5">
+    <div className="grid lg:grid-cols-2 gap-4 sm:gap-5">
       <Card title="Model" subtitle="Pick architecture and target">
         <div className="space-y-4">
           <div>
@@ -83,94 +85,102 @@ export function ModelConfigurator({ dataset, onStarted }: ModelConfiguratorProps
             <select
               value={target}
               onChange={(e) => setTarget(e.target.value)}
-              className="w-full bg-panel border border-panel-border rounded-md px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-accent"
+              className="w-full bg-panel border border-panel-border rounded-md px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-neon-cyan focus:ring-1 focus:ring-neon-cyan/40 transition-all"
             >
               {dataset.columns.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
           </div>
+
           <div>
             <label className="label block mb-2">Task type</label>
-            <div className="flex gap-2">
-              {(["auto", "classification", "regression"] as const).map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => setTaskOverride(opt)}
-                  className={`flex-1 py-1.5 rounded-md font-mono text-xs border transition-all ${
-                    taskOverride === opt
-                      ? "border-accent/60 text-accent bg-accent/10"
-                      : "border-panel-border text-white/60 hover:bg-white/5"
-                  }`}
-                >
-                  {opt === "auto" ? `auto (${detectedTask})` : opt}
-                </button>
-              ))}
+            <div className="grid grid-cols-3 gap-2">
+              {(["auto", "classification", "regression"] as const).map((opt) => {
+                const active = taskOverride === opt;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => setTaskOverride(opt)}
+                    className={`py-2 px-2 rounded-md font-mono text-[11px] sm:text-xs border transition-all ${
+                      active
+                        ? "border-neon-cyan/60 text-neon-cyan bg-neon-cyan/10 shadow-glow-sm"
+                        : "border-panel-border text-white/65 hover:bg-white/5 hover:border-white/20"
+                    }`}
+                  >
+                    {opt === "auto" ? `auto (${detectedTask})` : opt}
+                  </button>
+                );
+              })}
             </div>
           </div>
+
           <div>
             <label className="label block mb-2">Architecture</label>
             <div className="grid gap-2">
-              {MODEL_OPTIONS.map((m) => (
-                <label
-                  key={m.value}
-                  className={`cursor-pointer panel p-3 transition-all ${modelType === m.value ? "border-accent/60 shadow-glow" : "hover:border-white/20"}`}
-                >
-                  <div className="flex items-start gap-3">
-                    <input
-                      type="radio"
-                      name="model"
-                      checked={modelType === m.value}
-                      onChange={() => setModelType(m.value)}
-                      className="mt-1 accent-accent"
-                    />
-                    <div>
-                      <div className="font-mono text-sm text-white">{m.label}</div>
-                      <div className="text-xs text-white/50">{m.desc}</div>
+              {MODEL_OPTIONS.map((m) => {
+                const active = modelType === m.value;
+                const activeColor = m.color === "cyan" ? "border-neon-cyan/60 shadow-glow" : m.color === "magenta" ? "border-neon-magenta/60 shadow-glow-magenta" : "border-neon-purple/60 shadow-glow-purple";
+                return (
+                  <label
+                    key={m.value}
+                    className={`block cursor-pointer panel p-3 transition-all duration-200 hover:scale-[1.01] ${active ? activeColor : "hover:border-white/20"}`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <input
+                        type="radio"
+                        name="model"
+                        checked={active}
+                        onChange={() => setModelType(m.value)}
+                        className="mt-1 accent-neon-cyan"
+                      />
+                      <div>
+                        <div className="font-mono text-sm text-white">{m.label}</div>
+                        <div className="text-xs text-white/65 mt-0.5">{m.desc}</div>
+                      </div>
                     </div>
-                  </div>
-                </label>
-              ))}
+                  </label>
+                );
+              })}
             </div>
           </div>
         </div>
       </Card>
 
       <Card title="Hyperparameters">
-        <div className="space-y-4">
-          <SliderRow
+        <div className="space-y-5">
+          <Slider
             label="Learning rate"
-            value={lr}
             display={lr.toExponential(2)}
             min={Math.log(0.0001)}
             max={Math.log(0.5)}
             step={0.01}
+            value={Math.log(lr)}
             onChange={(v) => setLr(parseFloat(Math.exp(v).toPrecision(2)))}
-            inputValue={Math.log(lr)}
-            isLog
           />
-          <SliderRow
+          <Slider
             label="Epochs"
-            value={epochs}
             display={String(epochs)}
             min={5}
             max={500}
             step={5}
+            value={epochs}
             onChange={(v) => setEpochs(Math.round(v))}
           />
+
           <div>
             <label className="label block mb-2">Batch size</label>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
               {[16, 32, 64, 128, 256].map((bs) => (
                 <button
                   key={bs}
                   type="button"
                   onClick={() => setBatchSize(bs)}
-                  className={`flex-1 py-2 rounded-md font-mono text-xs border transition-all ${
+                  className={`py-2 rounded-md font-mono text-xs border transition-all ${
                     batchSize === bs
-                      ? "border-accent/60 text-accent bg-accent/10"
-                      : "border-panel-border text-white/60 hover:bg-white/5"
+                      ? "border-neon-cyan/60 text-neon-cyan bg-neon-cyan/10 shadow-glow-sm"
+                      : "border-panel-border text-white/65 hover:bg-white/5"
                   }`}
                 >
                   {bs}
@@ -178,6 +188,7 @@ export function ModelConfigurator({ dataset, onStarted }: ModelConfiguratorProps
               ))}
             </div>
           </div>
+
           {modelType === "mlp" && (
             <div>
               <label className="label block mb-2">Hidden layers (comma-sep)</label>
@@ -185,75 +196,70 @@ export function ModelConfigurator({ dataset, onStarted }: ModelConfiguratorProps
                 value={hidden}
                 onChange={(e) => setHidden(e.target.value)}
                 placeholder="64,32"
-                className="w-full bg-panel border border-panel-border rounded-md px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-accent"
+                className="w-full bg-panel border border-panel-border rounded-md px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-neon-cyan focus:ring-1 focus:ring-neon-cyan/40 transition-all"
               />
             </div>
           )}
           {modelType === "tabular_cnn" && (
-            <SliderRow
+            <Slider
               label="Filters"
-              value={nFilters}
               display={String(nFilters)}
               min={4}
               max={64}
               step={4}
+              value={nFilters}
               onChange={(v) => setNFilters(Math.round(v))}
             />
           )}
           {modelType !== "logistic_regression" && (
-            <SliderRow
+            <Slider
               label="Dropout"
-              value={dropout}
               display={dropout.toFixed(2)}
               min={0}
               max={0.5}
               step={0.05}
+              value={dropout}
               onChange={(v) => setDropout(parseFloat(v.toFixed(2)))}
             />
           )}
         </div>
       </Card>
 
-      <div className="lg:col-span-2 flex items-center justify-between gap-4">
-        {error && <div className="text-err text-sm flex-1">{error}</div>}
-        <div className="ml-auto">
-          <Button onClick={submit} disabled={busy || !target} className="px-6 py-3">
+      <div className="lg:col-span-2 flex justify-end pt-2">
+        <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+          <Button onClick={submit} disabled={busy || !target} size="lg" className="px-6 py-3 animate-pulse-glow">
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
             Start training
           </Button>
-        </div>
+        </motion.div>
       </div>
     </div>
   );
 }
 
-interface SliderRowProps {
-  label: string;
-  value: number;
-  display: string;
-  min: number;
-  max: number;
-  step: number;
-  onChange: (v: number) => void;
-  inputValue?: number;
-  isLog?: boolean;
-}
-
-function SliderRow({ label, display, min, max, step, onChange, inputValue, value, isLog }: SliderRowProps) {
+function Slider({
+  label, value, display, min, max, step, onChange,
+}: {
+  label: string; value: number; display: string; min: number; max: number; step: number; onChange: (v: number) => void;
+}) {
+  const pct = ((value - min) / (max - min)) * 100;
   return (
     <div>
       <div className="flex justify-between mb-2">
         <label className="label">{label}</label>
-        <span className="font-mono text-xs text-accent">{display}</span>
+        <span className="font-mono text-xs text-neon-cyan bg-neon-cyan/10 px-2 py-0.5 rounded border border-neon-cyan/20">
+          {display}
+        </span>
       </div>
       <input
         type="range"
-        value={isLog ? inputValue : value}
+        value={value}
         min={min}
         max={max}
         step={step}
         onChange={(e) => onChange(parseFloat(e.target.value))}
-        className="w-full accent-accent"
+        className="slider-neon"
+        style={{ "--fill": `${pct}%` } as React.CSSProperties}
       />
     </div>
   );

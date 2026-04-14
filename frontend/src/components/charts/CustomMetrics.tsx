@@ -1,7 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
+import { motion } from "framer-motion";
 import { MetricCurve } from "./MetricCurve";
+import { GlossyHover } from "../ui/GlossyHover";
+import { fadeUp } from "@/lib/motion";
 import type { MetricPoint } from "@/lib/types";
 
 interface CustomMetricsProps {
@@ -33,7 +36,11 @@ export function CustomMetrics({ metrics, keys }: CustomMetricsProps) {
   return (
     <>
       {series.map((s) => (
-        <MetricCurve key={s.key} name={s.key} values={s.values} color={s.color} />
+        <motion.div key={s.key} variants={fadeUp}>
+          <GlossyHover>
+            <MetricCurve name={s.key} values={s.values} color={s.color} />
+          </GlossyHover>
+        </motion.div>
       ))}
     </>
   );

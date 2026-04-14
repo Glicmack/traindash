@@ -22,7 +22,7 @@ export function MetricCurve({ name, values, color, height = 200 }: MetricCurvePr
             contentStyle={{ background: "#0a0a0f", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 8 }}
             labelStyle={{ color: "rgba(255,255,255,0.6)" }}
           />
-          <Line type="monotone" dataKey="value" stroke={color} strokeWidth={2} dot={false} isAnimationActive={false} name={name} />
+          <Line type="monotone" dataKey="value" stroke={color} strokeWidth={2.2} dot={false} isAnimationActive={values.length < 4} animationDuration={500} animationEasing="ease-out" name={name} style={{ filter: `drop-shadow(0 0 4px ${color}80)` }} />
         </LineChart>
       </ResponsiveContainer>
     </Card>

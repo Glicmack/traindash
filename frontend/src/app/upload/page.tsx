@@ -2,11 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { ArrowRight, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { DataUploader } from "@/components/DataUploader";
 import { DataPreview } from "@/components/DataPreview";
 import { Button } from "@/components/ui/Button";
+import { fadeUp, staggerContainer } from "@/lib/motion";
 import type { DatasetSummary } from "@/lib/types";
 
 export default function UploadPage() {
@@ -20,28 +22,49 @@ export default function UploadPage() {
   };
 
   return (
-    <main className="max-w-5xl mx-auto px-6 py-10">
-      <header className="mb-8 flex items-end justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-white tracking-tight">Upload dataset</h1>
-          <p className="text-white/50 mt-1">Drop a CSV or pick a sample to get started.</p>
-        </div>
-        <Link href="/" className="btn-ghost text-sm"><ArrowLeft className="w-4 h-4" /> Home</Link>
-      </header>
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <motion.header
+        variants={staggerContainer(0.08, 0)}
+        initial="hidden"
+        animate="show"
+        className="mb-8 sm:mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3"
+      >
+        <motion.div variants={fadeUp}>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
+            <span className="gradient-text">Upload dataset</span>
+          </h1>
+          <p className="text-sm sm:text-base text-white/65 mt-2">Drop a CSV or pick a sample to get started.</p>
+        </motion.div>
+        <motion.div variants={fadeUp}>
+          <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-white/70 hover:text-white transition-colors">
+            <ArrowLeft className="w-4 h-4" /> Home
+          </Link>
+        </motion.div>
+      </motion.header>
 
       {!dataset ? (
-        <DataUploader onUploaded={setDataset} />
+        <motion.div variants={fadeUp} initial="hidden" animate="show">
+          <DataUploader onUploaded={setDataset} />
+        </motion.div>
       ) : (
-        <div className="space-y-5">
-          <DataPreview data={dataset} />
-          <div className="flex justify-between">
+        <motion.div
+          key="preview"
+          variants={staggerContainer(0.1, 0)}
+          initial="hidden"
+          animate="show"
+          className="space-y-5"
+        >
+          <motion.div variants={fadeUp}>
+            <DataPreview data={dataset} />
+          </motion.div>
+          <motion.div variants={fadeUp} className="flex flex-col sm:flex-row justify-between gap-3">
             <Button variant="ghost" onClick={() => setDataset(null)}>Pick another</Button>
-            <Button onClick={goConfigure}>
+            <Button onClick={goConfigure} size="lg">
               Configure training
               <ArrowRight className="w-4 h-4" />
             </Button>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
     </main>
   );

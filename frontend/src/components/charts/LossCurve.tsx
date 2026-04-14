@@ -28,8 +28,8 @@ export function LossCurve({ metrics, height = 240 }: LossCurveProps) {
             labelStyle={{ color: "rgba(255,255,255,0.6)" }}
           />
           <Legend />
-          <Line type="monotone" dataKey="train" stroke="#00e5ff" strokeWidth={2} dot={false} isAnimationActive={false} name="train" connectNulls />
-          <Line type="monotone" dataKey="val" stroke="#ffab00" strokeWidth={2} dot={false} isAnimationActive={false} name="val" connectNulls />
+          <Line type="monotone" dataKey="train" stroke="#00e5ff" strokeWidth={2.2} dot={false} isAnimationActive={metrics.length < 4} animationDuration={600} animationEasing="ease-out" name="train" connectNulls style={{ filter: "drop-shadow(0 0 4px rgba(0,229,255,0.6))" }} />
+          <Line type="monotone" dataKey="val" stroke="#ffab00" strokeWidth={2.2} dot={false} isAnimationActive={metrics.length < 4} animationDuration={600} animationEasing="ease-out" name="val" connectNulls style={{ filter: "drop-shadow(0 0 4px rgba(255,171,0,0.5))" }} />
         </LineChart>
       </ResponsiveContainer>
     </Card>

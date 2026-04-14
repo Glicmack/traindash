@@ -1,4 +1,7 @@
-import { ReactNode } from "react";
+"use client";
+
+import { forwardRef, ReactNode } from "react";
+import { motion, HTMLMotionProps } from "framer-motion";
 import { clsx } from "clsx";
 
 interface CardProps {
@@ -7,21 +10,37 @@ interface CardProps {
   title?: string;
   subtitle?: string;
   right?: ReactNode;
+  hoverable?: boolean;
+  glow?: boolean;
+  motionProps?: HTMLMotionProps<"div">;
 }
 
-export function Card({ children, className, title, subtitle, right }: CardProps) {
+export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
+  { children, className, title, subtitle, right, hoverable, glow, motionProps },
+  ref,
+) {
   return (
-    <div className={clsx("panel p-5", className)}>
+    <motion.div
+      ref={ref}
+      layout="position"
+      className={clsx(
+        "panel p-5 relative overflow-hidden",
+        hoverable && "panel-hoverable cursor-default",
+        glow && "shadow-glow-sm",
+        className,
+      )}
+      {...motionProps}
+    >
       {(title || right) && (
-        <div className="flex items-start justify-between mb-4">
+        <div className="flex items-start justify-between mb-4 relative z-10">
           <div>
-            {title && <h3 className="text-sm uppercase tracking-wider text-white/60 font-mono">{title}</h3>}
-            {subtitle && <p className="text-xs text-white/40 mt-1">{subtitle}</p>}
+            {title && <h3 className="label">{title}</h3>}
+            {subtitle && <p className="text-xs text-white/55 mt-1">{subtitle}</p>}
           </div>
           {right}
         </div>
       )}
-      {children}
-    </div>
+      <div className="relative z-10">{children}</div>
+    </motion.div>
   );
-}
+});

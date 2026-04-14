@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
 import { Copy, Check } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -129,33 +130,75 @@ curl -X POST "${apiUrl}/api/external/${runId}/complete" \\
   };
 
   return (
-    <div className="panel">
-      <div className="flex border-b border-panel-border">
-        {tabs.map((t) => (
+    <div className="panel overflow-hidden">
+      <LayoutGroup id="code-tabs">
+        <div className="flex items-center border-b border-panel-border overflow-x-auto">
+          <div className="flex flex-1">
+            {tabs.map((t) => {
+              const isActive = active === t.id;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => setActive(t.id)}
+                  className={clsx(
+                    "relative px-3 sm:px-4 py-3 text-xs sm:text-sm font-mono whitespace-nowrap transition-colors",
+                    isActive ? "text-neon-cyan" : "text-white/55 hover:text-white/85",
+                  )}
+                >
+                  <span className="relative z-10">{t.label}</span>
+                  {isActive && (
+                    <motion.div
+                      layoutId="code-tab-underline"
+                      className="absolute bottom-0 left-0 right-0 h-[2px] bg-neon-cyan shadow-glow-sm"
+                      transition={{ type: "spring", damping: 28, stiffness: 400 }}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
           <button
-            key={t.id}
-            onClick={() => setActive(t.id)}
-            className={clsx(
-              "px-4 py-2.5 text-sm font-mono transition-colors",
-              active === t.id
-                ? "text-accent border-b-2 border-accent"
-                : "text-white/50 hover:text-white/80"
-            )}
+            onClick={copy}
+            className="px-3 py-2 text-xs text-white/65 hover:text-neon-cyan transition-colors flex items-center gap-1.5 border-l border-panel-border shrink-0"
           >
-            {t.label}
+            <AnimatePresence mode="wait" initial={false}>
+              {copied ? (
+                <motion.span
+                  key="copied"
+                  initial={{ scale: 0.5, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.5, opacity: 0 }}
+                  className="flex items-center gap-1.5 text-ok"
+                >
+                  <Check className="w-3.5 h-3.5" /> Copied
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="copy"
+                  initial={{ scale: 0.5, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.5, opacity: 0 }}
+                  className="flex items-center gap-1.5"
+                >
+                  <Copy className="w-3.5 h-3.5" /> Copy
+                </motion.span>
+              )}
+            </AnimatePresence>
           </button>
-        ))}
-        <div className="flex-1" />
-        <button
-          onClick={copy}
-          className="px-3 py-2 text-xs text-white/60 hover:text-accent transition-colors flex items-center gap-1.5"
+        </div>
+      </LayoutGroup>
+      <AnimatePresence mode="wait">
+        <motion.pre
+          key={active}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.15 }}
+          className="p-4 text-xs sm:text-[13px] overflow-x-auto font-mono text-white/85 leading-relaxed"
         >
-          {copied ? <><Check className="w-3.5 h-3.5" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Copy</>}
-        </button>
-      </div>
-      <pre className="p-4 text-xs overflow-x-auto font-mono text-white/85 leading-relaxed">
-        {snippets[active]}
-      </pre>
+          {snippets[active]}
+        </motion.pre>
+      </AnimatePresence>
     </div>
   );
 }

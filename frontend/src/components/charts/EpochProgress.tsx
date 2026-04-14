@@ -1,6 +1,8 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { Card } from "../ui/Card";
+import { AnimatedNumber } from "../ui/AnimatedNumber";
 import type { MetricPoint } from "@/lib/types";
 
 interface EpochProgressProps {
@@ -18,46 +20,69 @@ export function EpochProgress({ metrics, startedAt, isComplete }: EpochProgressP
   const elapsedSec = elapsedMs / 1000;
   const eta = current > 0 && !isComplete && total > current ? (elapsedSec / current) * (total - current) : 0;
 
-  const accuracy = last?.val_accuracy != null ? `${(last.val_accuracy * 100).toFixed(1)}%` : "—";
-  const r2 = (last?.custom_metrics?.r2 != null) ? last.custom_metrics.r2.toFixed(3) : null;
+  const r2 = last?.custom_metrics?.r2 ?? null;
+  const hasAcc = last?.val_accuracy != null;
 
   return (
-    <Card title="Progress">
-      <div className="space-y-4">
+    <Card>
+      <div className="space-y-5">
         <div>
-          <div className="flex justify-between mb-2 text-xs text-white/60 font-mono">
+          <div className="flex justify-between mb-2 text-xs text-white/70 font-mono">
             <span>{total > 0 ? `${current} / ${total} steps` : `step ${current}`}</span>
-            {total > 0 && <span>{pct.toFixed(0)}%</span>}
+            {total > 0 && <span className="text-neon-cyan">{pct.toFixed(0)}%</span>}
           </div>
           {total > 0 && (
-            <div className="h-2 bg-white/5 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-accent transition-all duration-200 shadow-glow"
-                style={{ width: `${pct}%` }}
-              />
+            <div className="h-2.5 bg-white/5 rounded-full overflow-hidden relative">
+              <motion.div
+                className="h-full relative"
+                initial={{ width: 0 }}
+                animate={{ width: `${pct}%` }}
+                transition={{ duration: 0.5, ease: "easeOut" }}
+                style={{
+                  background: "linear-gradient(90deg, #00e5ff, #7c5cff)",
+                  boxShadow: "0 0 16px rgba(0,229,255,0.5)",
+                }}
+              >
+                {!isComplete && (
+                  <div
+                    className="absolute inset-0 opacity-80"
+                    style={{
+                      background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent)",
+                      animation: "sweep 2s linear infinite",
+                    }}
+                  />
+                )}
+              </motion.div>
             </div>
           )}
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <Stat label="Train loss" value={last?.train_loss != null ? last.train_loss.toFixed(4) : "—"} />
-          <Stat label="Val loss" value={last?.val_loss != null ? last.val_loss.toFixed(4) : "—"} />
-          <Stat label={r2 != null ? "R²" : "Val acc"} value={r2 ?? accuracy} accent />
-          <Stat label="Learn rate" value={last?.learning_rate != null ? last.learning_rate.toExponential(2) : "—"} />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+          <Stat label="Train loss" value={last?.train_loss} format={(v) => v.toFixed(4)} />
+          <Stat label="Val loss" value={last?.val_loss} format={(v) => v.toFixed(4)} />
+          <Stat
+            label={r2 != null ? "R²" : "Val acc"}
+            value={r2 != null ? r2 : (hasAcc ? (last?.val_accuracy ?? null) : null)}
+            format={r2 != null ? (v) => v.toFixed(3) : (v) => `${(v * 100).toFixed(1)}%`}
+            accent
+          />
+          <Stat label="Learn rate" value={last?.learning_rate} format={(v) => v.toExponential(2)} />
         </div>
-        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-panel-border">
-          <Stat label="Elapsed" value={fmtDuration(elapsedSec)} />
-          <Stat label={isComplete ? "Done" : "ETA"} value={isComplete ? "—" : fmtDuration(eta)} />
+        <div className="grid grid-cols-2 gap-4 pt-3 border-t border-panel-border">
+          <Stat label="Elapsed" value={elapsedSec} format={fmtDuration} />
+          <Stat label={isComplete ? "Done" : "ETA"} value={isComplete ? null : eta} format={fmtDuration} />
         </div>
       </div>
     </Card>
   );
 }
 
-function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+function Stat({ label, value, format, accent }: { label: string; value: number | null | undefined; format: (v: number) => string; accent?: boolean }) {
   return (
     <div>
       <div className="label">{label}</div>
-      <div className={`font-mono text-lg ${accent ? "text-accent" : "text-white"}`}>{value}</div>
+      <div className={`font-mono text-lg sm:text-xl ${accent ? "text-neon-cyan" : "text-white"}`}>
+        <AnimatedNumber value={value ?? null} format={format} />
+      </div>
     </div>
   );
 }
