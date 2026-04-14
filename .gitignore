@@ -1,0 +1,68 @@
+# ============ Python ============
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+build/
+dist/
+
+# venvs
+backend/.venv/
+.venv/
+venv/
+
+# ============ Node ============
+node_modules/
+.next/
+out/
+.vercel/
+
+# ============ Env / secrets ============
+.env
+.env.local
+.env.production
+.env.*.local
+*.pem
+*.key
+
+# ============ TrainDash runtime state ============
+# Keep the directory shape but ignore everything inside
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/runs/*
+!backend/runs/.gitkeep
+backend/models/*
+!backend/models/.gitkeep
+backend/media/*
+!backend/media/.gitkeep
+
+# ============ SDK build artifacts ============
+sdk/python/*.egg-info/
+sdk/python/build/
+sdk/python/dist/
+sdk/python/__pycache__/
+
+# ============ Example training artifacts ============
+# All examples cache datasets / outputs under these paths
+_data/
+_hf_out/
+_lora_out/
+examples/_data/
+examples/_hf_out/
+examples/_lora_out/
+examples/__pycache__/
+
+# ============ Editors / Tools ============
+.claude/
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ============ Logs ============
+*.log
+logs/

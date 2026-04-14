@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --foreground: 230 230 235;
+  --background: 10 10 15;
+}
+
+html, body {
+  background: #0a0a0f;
+  color: rgb(var(--foreground));
+  min-height: 100vh;
+}
+
+body {
+  background-image:
+    radial-gradient(at 20% 10%, rgba(0, 229, 255, 0.06) 0px, transparent 50%),
+    radial-gradient(at 80% 90%, rgba(255, 171, 0, 0.04) 0px, transparent 50%),
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: auto, auto, 32px 32px, 32px 32px;
+  background-attachment: fixed;
+}
+
+@layer components {
+  .panel {
+    @apply bg-panel border border-panel-border rounded-xl backdrop-blur-sm;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md font-medium transition-all;
+  }
+  .btn-primary {
+    @apply btn bg-accent/10 border border-accent/40 text-accent hover:bg-accent/20 hover:shadow-glow;
+  }
+  .btn-ghost {
+    @apply btn border border-panel-border text-white/80 hover:bg-white/5;
+  }
+  .label {
+    @apply text-xs uppercase tracking-wider text-white/50 font-mono;
+  }
+  .stat-num {
+    @apply font-mono text-2xl text-white;
+  }
+}
+
+/* Recharts dark theme tweaks */
+.recharts-cartesian-axis-tick-value {
+  fill: rgba(255, 255, 255, 0.55) !important;
+  font-family: var(--font-mono), monospace !important;
+  font-size: 11px !important;
+}
+.recharts-legend-item-text {
+  color: rgba(255, 255, 255, 0.7) !important;
+}
+.recharts-tooltip-wrapper {
+  outline: none !important;
+}
